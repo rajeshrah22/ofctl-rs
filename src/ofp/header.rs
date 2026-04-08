@@ -1,11 +1,11 @@
-pub const OFP10_VERSION: u8 = 0x01;
+pub const OFP13_VERSION: u8 = 0x04;
 
 pub const OFPT_HELLO: u8 = 0;
 pub const OFPT_ERROR: u8 = 1;
 pub const OFPT_ECHO_REQUEST: u8 = 2;
 pub const OFPT_ECHO_REPLY: u8 = 3;
-pub const OFPT10_STATS_REQUEST: u8 = 16;
-pub const OFPT10_STATS_REPLY: u8 = 17;
+pub const OFPT11_STATS_REQUEST: u8 = 18;
+pub const OFPT11_STATS_REPLY: u8 = 19;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct OfpHeader {

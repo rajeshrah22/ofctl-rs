@@ -3,13 +3,12 @@ use std::os::unix::net::UnixStream;
 use std::path::Path;
 
 use crate::ofp::flow::{
-    FlowStatsEntry, OFPSF_REPLY_MORE, OFPST_FLOW, build_flow_stats_request, parse_flow_stats_reply,
+    FlowStatsEntry, OFPMP_FLOW, OFPSF_REPLY_MORE, build_flow_stats_request, parse_flow_stats_reply,
 };
 use crate::ofp::header::{
-    OFP10_VERSION, OFPT_ECHO_REPLY, OFPT_ECHO_REQUEST, OFPT_ERROR, OFPT_HELLO, OFPT10_STATS_REPLY,
-    OfpHeader,
+    OFPT_ECHO_REPLY, OFPT_ECHO_REQUEST, OFPT_ERROR, OFPT11_STATS_REPLY, OFPT_HELLO, OfpHeader,
 };
-use crate::ofp::hello::build_hello;
+use crate::ofp::hello::{build_hello, parse_hello};
 
 const HELLO_XID: u32 = 1;
 const DUMP_XID: u32 = 2;
@@ -34,12 +33,7 @@ fn connect_and_handshake(socket_path: &Path) -> Result<UnixStream, String> {
         let header = OfpHeader::from_slice(&msg[..8])?;
 
         if header.msg_type == OFPT_HELLO {
-            if header.version < OFP10_VERSION {
-                return Err(format!(
-                    "unsupported OpenFlow peer version {}; expected at least {}",
-                    header.version, OFP10_VERSION
-                ));
-            }
+            parse_hello(&msg)?;
             return Ok(stream);
         }
 
@@ -123,15 +117,15 @@ fn transact_multipart(stream: &mut UnixStream, request: &[u8]) -> Result<Vec<Vec
         if header.msg_type == OFPT_ERROR {
             return Err(parse_error_message(&msg));
         }
-        if header.msg_type != OFPT10_STATS_REPLY {
+        if header.msg_type != OFPT11_STATS_REPLY {
             continue;
         }
-        if msg.len() < 12 {
+        if msg.len() < 16 {
             return Err("short stats reply".to_string());
         }
 
         let stat_type = u16::from_be_bytes([msg[8], msg[9]]);
-        if stat_type != OFPST_FLOW {
+        if stat_type != OFPMP_FLOW {
             return Err(format!(
                 "unexpected stats reply type {stat_type}, expected FLOW(1)"
             ));
